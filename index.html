@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>席替えあみだくじ</title>
+<style>
+:root{
+  --bg:#eaf4ff;
+  --grid:#cfe4ff;
+  --ink:#10243f;
+  --panel:#ffffff;
+  --line:#bcd6f5;
+  --accent:#ff4d6d;       /* あみだ走査の赤 */
+  --cyan:#00c2ff;          /* OZ風シアン */
+  --cyan-deep:#0077c8;
+  --male:#3da5ff;
+  --female:#ff6fae;
+  --gold:#ffce3a;
+  --ok:#1fc28a;
+  --shadow:0 6px 24px rgba(16,80,160,.18);
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  color:var(--ink);
+  background:
+    linear-gradient(180deg,#dcecff 0%,#eaf4ff 40%,#f4f9ff 100%);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 78%);
+          mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 78%);
+  opacity:.55;
+}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:14px;padding:8px 4px 18px}
+.logo{
+  width:46px;height:46px;border-radius:13px;flex:none;
+  background:radial-gradient(circle at 30% 25%,#fff 0%,var(--cyan) 45%,var(--cyan-deep) 100%);
+  box-shadow:0 4px 14px rgba(0,150,255,.45),inset 0 0 0 2px rgba(255,255,255,.6);
+  position:relative;
+}
+.logo::after{content:"";position:absolute;inset:12px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.85);border-top-color:transparent;
+  animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.brand h1{font-size:21px;margin:0;letter-spacing:.06em}
+.brand p{margin:2px 0 0;font-size:12px;color:#5b7da6;letter-spacing:.18em}
+.userchip{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;
+  background:var(--panel);padding:7px 12px;border-radius:999px;box-shadow:var(--shadow)}
+.userchip b{font-weight:700}
+.userchip .badge{font-size:10px;background:var(--gold);color:#5a3d00;
+  padding:2px 7px;border-radius:999px;font-weight:800;letter-spacing:.05em}
+
+/* ---------- cards / buttons ---------- */
+.card{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:22px;border:1px solid rgba(255,255,255,.8)}
+.center{min-height:78vh;display:flex;align-items:center;justify-content:center}
+.stack{width:100%;max-width:440px;text-align:center}
+.title{font-size:23px;margin:0 0 6px;letter-spacing:.04em}
+.sub{color:#5b7da6;font-size:13px;margin:0 0 22px;line-height:1.7}
+button{font-family:inherit;cursor:pointer;border:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:14px 22px;border-radius:14px;font-size:15px;font-weight:700;letter-spacing:.04em;
+  background:linear-gradient(180deg,var(--cyan) 0%,var(--cyan-deep) 100%);color:#fff;
+  box-shadow:0 6px 16px rgba(0,120,200,.4);transition:transform .12s,box-shadow .12s;width:100%}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 8px rgba(0,120,200,.4)}
+.btn.ghost{background:#eef4fc;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.warn{background:linear-gradient(180deg,#ff7a8c,#ff4d6d);box-shadow:0 6px 16px rgba(255,77,109,.4)}
+.btn.gold{background:linear-gradient(180deg,#ffd95e,#ffb800);color:#5a3d00;box-shadow:0 6px 16px rgba(255,184,0,.4)}
+.btn:disabled{filter:grayscale(.7);opacity:.55;cursor:not-allowed;transform:none}
+.btn.sm{padding:10px 14px;font-size:13px;width:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+
+input,select{font-family:inherit;font-size:16px;width:100%;padding:13px 14px;
+  border-radius:12px;border:1.5px solid var(--line);background:#f7fbff;color:var(--ink);margin-top:6px}
+label{display:block;text-align:left;font-size:13px;font-weight:700;color:#3d628f;margin-top:14px}
+.seg{display:flex;gap:8px;margin-top:6px}
+.seg button{flex:1;padding:13px;border-radius:12px;font-weight:700;font-size:15px;
+  background:#f1f6fd;color:#5b7da6;box-shadow:inset 0 0 0 1.5px var(--line)}
+.seg button.on[data-g="male"]{background:var(--male);color:#fff;box-shadow:none}
+.seg button.on[data-g="female"]{background:var(--female);color:#fff;box-shadow:none}
+
+/* ---------- selection grid ---------- */
+.section-h{display:flex;align-items:center;gap:10px;margin:24px 2px 12px}
+.section-h .tag{font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;letter-spacing:.1em}
+.tag.male{background:var(--male);color:#fff}
+.tag.female{background:var(--female);color:#fff}
+.section-h .meta{margin-left:auto;font-size:12px;color:#5b7da6}
+.grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+.cell{aspect-ratio:1;border-radius:13px;font-size:18px;font-weight:800;
+  background:var(--panel);color:var(--ink);box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:center;position:relative;
+  transition:transform .12s;border:2px solid transparent}
+.cell:active{transform:scale(.93)}
+.cell.taken{background:#dde7f2;color:#9fb4cc;box-shadow:none;cursor:not-allowed}
+.cell.mine{border-color:var(--accent);color:var(--accent);
+  box-shadow:0 0 0 3px rgba(255,77,109,.18),var(--shadow)}
+.cell .dot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+/* ---------- waiting / progress ---------- */
+.bigcount{font-size:54px;font-weight:800;letter-spacing:.02em;line-height:1;margin:6px 0}
+.bigcount span{font-size:22px;color:#7a99bf}
+.bar{height:12px;border-radius:999px;background:#dde9f7;overflow:hidden;margin:16px 0 6px}
+.bar>i{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--cyan),var(--cyan-deep));transition:width .5s}
+.pulse{display:inline-flex;gap:5px;margin-top:14px}
+.pulse i{width:9px;height:9px;border-radius:50%;background:var(--cyan);animation:bounce 1s infinite}
+.pulse i:nth-child(2){animation-delay:.15s}.pulse i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ---------- canvas stage ---------- */
+#stage{width:100%;background:#0b1f3a;border-radius:var(--r);box-shadow:var(--shadow);display:block}
+.stage-wrap{position:relative}
+.stage-cap{position:absolute;top:12px;left:0;right:0;text-align:center;color:#bfe0ff;
+  font-size:13px;letter-spacing:.2em;font-weight:700}
+
+/* ---------- result ---------- */
+.result-hero{text-align:center}
+.flow{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0}
+.flow .box{background:#f3f8ff;border-radius:14px;padding:16px 22px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.flow .box .lab{font-size:11px;color:#7a99bf;letter-spacing:.12em}
+.flow .box .num{font-size:40px;font-weight:800;line-height:1}
+.flow .arrow{font-size:26px;color:var(--accent)}
+.flow .box.final{background:linear-gradient(180deg,#fff6d6,#ffe9a8);box-shadow:none}
+.flow .box.final .num{color:#c98a00}
+
+/* ---------- admin list ---------- */
+.list{display:grid;gap:8px;margin-top:14px;max-height:46vh;overflow:auto}
+.li{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;
+  background:#f6faff;box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.li .g{width:9px;height:9px;border-radius:50%}
+.li .g.male{background:var(--male)}.li .g.female{background:var(--female)}
+.li .nm{font-weight:700}.li .pos{margin-left:auto;color:#5b7da6}
+.li .res{font-weight:800;color:var(--cyan-deep);font-size:16px}
+.li.absent{opacity:.6}.li .ab{font-size:10px;background:#ffe0e6;color:#c0334c;padding:2px 7px;border-radius:999px;font-weight:800}
+
+/* ---------- toast / modal ---------- */
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);
+  background:#10243f;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;
+  box-shadow:var(--shadow);opacity:0;transition:.3s;z-index:50;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal{position:fixed;inset:0;background:rgba(8,24,48,.5);display:none;align-items:center;
+  justify-content:center;z-index:40;padding:20px}
+.modal.show{display:flex}
+.modal .card{max-width:380px;width:100%;text-align:center}
+
+.hide{display:none!important}
+.muted{color:#5b7da6;font-size:13px}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.adminbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.statline{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.statline b{font-weight:800}
+@media (max-width:480px){
+  .flow{gap:10px}.flow .box{padding:12px 14px}.flow .box .num{font-size:30px}
+  .bigcount{font-size:44px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"></div>
+    <div class="brand">
+      <h1>席替えあみだくじ</h1>
+      <p>SEAT&nbsp;LOTTERY&nbsp;OZ</p>
+    </div>
+    <div id="userchip" class="userchip hide"></div>
+  </header>
+
+  <!-- ① ログイン -->
+  <section id="view-login" class="center">
+    <div class="stack card">
+      <h2 class="title">ようこそ</h2>
+      <p class="sub">Googleアカウントでログインして<br>あみだくじに参加しよう</p>
+      <button class="btn" id="btn-google">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 6 1.1 8.2 3l6.2-6.2C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+        Googleでログイン
+      </button>
+      <p class="muted" style="margin-top:18px">中学校クラス専用 / 36席</p>
+    </div>
+  </section>
+
+  <!-- ② 初回プロフィール -->
+  <section id="view-profile" class="center hide">
+    <div class="stack card">
+      <h2 class="title">はじめまして</h2>
+      <p class="sub">名前と性別を登録してください<br>（最初の1回だけ）</p>
+      <label>名前</label>
+      <input id="in-name" type="text" placeholder="例：田中 太郎" maxlength="12">
+      <label>性別</label>
+      <div class="seg" id="seg-gender">
+        <button data-g="male">男子</button>
+        <button data-g="female">女子</button>
+      </div>
+      <div style="margin-top:22px"></div>
+      <button class="btn" id="btn-save-profile">登録して進む</button>
+    </div>
+  </section>
+
+  <!-- ③ 選択画面 -->
+  <section id="view-select" class="hide">
+    <div class="card">
+      <h2 class="title" style="margin-bottom:4px">開始位置を選ぼう</h2>
+      <p class="muted">あみだくじのスタート位置をひとつ選んでください。<span id="my-gender-note"></span></p>
+
+      <div class="section-h">
+        <span class="tag male">男子</span><span>1〜19</span>
+        <span class="meta" id="meta-male">0 / 19</span>
+      </div>
+      <div class="grid" id="grid-male"></div>
+
+      <div class="section-h">
+        <span class="tag female">女子</span><span>1〜17</span>
+        <span class="meta" id="meta-female">0 / 17</span>
+      </div>
+      <div class="grid" id="grid-female"></div>
+    </div>
+  </section>
+
+  <!-- ④ 待機画面 -->
+  <section id="view-wait" class="center hide">
+    <div class="stack card">
+      <h2 class="title">選択完了</h2>
+      <p class="sub">他の参加者を待っています</p>
+      <div class="bigcount"><span id="wait-done">0</span> <span>/</span> <span id="wait-total">36</span> <span>人完了</span></div>
+      <div class="bar"><i id="wait-bar" style="width:0%"></i></div>
+      <p class="muted" id="wait-mine"></p>
+      <div class="pulse"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <!-- ⑤ あみだアニメ -->
+  <section id="view-run" class="hide">
+    <div class="stage-wrap card" style="padding:0;overflow:hidden">
+      <div class="stage-cap">A M I D A &nbsp; R U N N I N G</div>
+      <canvas id="stage" width="800" height="500"></canvas>
+    </div>
+  </section>
+
+  <!-- ⑥ 結果（個人） -->
+  <section id="view-result" class="center hide">
+    <div class="stack card result-hero">
+      <p class="muted" style="letter-spacing:.2em">席替え結果</p>
+      <h2 class="title" id="res-name" style="font-size:26px;margin:6px 0 0"></h2>
+      <div class="flow">
+        <div class="box"><div class="lab">開始位置</div><div class="num" id="res-start">-</div></div>
+        <div class="arrow">→</div>
+        <div class="box final"><div class="lab">最終席</div><div class="num" id="res-final">-</div></div>
+      </div>
+      <p class="muted">先生の合図で席に移動しましょう</p>
+    </div>
+  </section>
+
+  <!-- 管理パネル（フローティング） -->
+  <section id="admin-panel" class="card hide" style="margin-top:18px">
+    <div class="section-h" style="margin-top:0">
+      <span class="tag" style="background:var(--gold);color:#5a3d00">管理者</span>
+      <span class="meta" id="admin-status">状態：待機中</span>
+    </div>
+    <div class="statline"><span>ログイン人数</span><b id="st-login">0</b></div>
+    <div class="statline"><span>参加対象（含欠席）</span><b id="st-total">36</b></div>
+    <div class="statline"><span>選択完了</span><b id="st-done">0</b></div>
+    <div class="adminbar">
+      <button class="btn gold sm" id="btn-start" disabled>ゲーム開始</button>
+      <button class="btn ghost sm" id="btn-absent">欠席者を追加</button>
+      <button class="btn ghost sm" id="btn-status">状況を更新</button>
+      <button class="btn warn sm" id="btn-reset">リセット</button>
+    </div>
+    <div id="admin-results" class="hide">
+      <div class="divider"></div>
+      <b>結果一覧</b>
+      <div class="list" id="result-list"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 欠席者モーダル -->
+<div class="modal" id="modal-absent">
+  <div class="card">
+    <h3 class="title" style="font-size:19px">欠席者を追加</h3>
+    <p class="sub">席割りの対象に含まれます</p>
+    <label>名前</label>
+    <input id="ab-name" type="text" placeholder="例：佐藤 花子" maxlength="12">
+    <label>性別</label>
+    <div class="seg" id="ab-seg">
+      <button data-g="male">男子</button>
+      <button data-g="female">女子</button>
+    </div>
+    <div class="row" style="margin-top:20px">
+      <button class="btn ghost sm" style="flex:1" id="ab-cancel">キャンセル</button>
+      <button class="btn sm" style="flex:1" id="ab-add">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- リセット確認モーダル -->
+<div class="modal" id="modal-reset">
+  <div class="card">
+    <h3 class="title" style="font-size:19px">リセットしますか？</h3>
+    <p class="sub">選択・結果・あみだ・状態をすべて初期化します。<br>この操作は元に戻せません。</p>
+    <div class="row">
+      <button class="btn ghost sm" style="flex:1" id="rs-cancel">やめる</button>
+      <button class="btn warn sm" style="flex:1" id="rs-ok">リセット実行</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ===== Firebase SDK (CDN / モジュール) ===== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, deleteDoc, collection,
+  onSnapshot, serverTimestamp, getDocs, writeBatch, addDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===================================================================
+   ① Firebase 設定 ←★ここを自分のプロジェクトの値に置き換える
+   =================================================================== */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+/* ===================================================================
+   ② 管理者UID ←★自分のUIDを入れる（ログイン後コンソールに表示される）
+   =================================================================== */
+const ADMIN_UIDS = [
+  // "abcDEF123...",
+];
+
+/* ===== クラス固定設定 ===== */
+const MALE_SEATS = 19;
+const FEMALE_SEATS = 17;
+const TOTAL_SEATS = MALE_SEATS + FEMALE_SEATS; // 36
+
+/* ===== 初期化 ===== */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+/* ===== 状態 ===== */
+let me = null;            // {uid,name,gender,absent}
+let isAdmin = false;
+let usersCache = [];      // 全users（欠席含む）
+let selectionsCache = []; // {uid,position,...}
+let gameCache = { status:"waiting", started:false, finished:false };
+let resultsCache = [];    // {uid,name,gender,start,final}
+let unsub = [];
+
+/* ===== ユーティリティ ===== */
+const $ = id => document.getElementById(id);
+const circled = n => (n>=1&&n<=20) ? "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[n-1] : String(n);
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2600); }
+function show(id){ ["view-login","view-profile","view-select","view-wait","view-run","view-result"]
+  .forEach(v=>$(v).classList.toggle("hide", v!==id)); }
+
+/* ============ 認証 ============ */
+$("btn-google").onclick = async ()=>{
+  try{ await signInWithPopup(auth, provider); }
+  catch(e){ toast("ログインに失敗しました"); console.error(e); }
+};
+
+onAuthStateChanged(auth, async (user)=>{
+  if(!user){ teardown(); show("view-login"); $("userchip").classList.add("hide");
+    $("admin-panel").classList.add("hide"); return; }
+  console.log("=== あなたのUID（管理者設定に使用）===\n", user.uid);
+
+  isAdmin = ADMIN_UIDS.includes(user.uid);
+  const ref = doc(db,"users",user.uid);
+  let snap;
+  try{ snap = await getDoc(ref); }
+  catch(e){ toast("Firebase接続に失敗しました"); console.error(e); return; }
+
+  if(!snap.exists()){ // 初回 → プロフィール登録
+    me = { uid:user.uid };
+    show("view-profile");
+  }else{
+    me = { uid:user.uid, ...snap.data() };
+    startListeners();
+  }
+});
+
+/* ============ プロフィール登録 ============ */
+let pGender=null;
+$("seg-gender").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  pGender=b.dataset.g;
+  [...$("seg-gender").children].forEach(x=>x.classList.toggle("on",x===b));
+});
+$("btn-save-profile").onclick = async ()=>{
+  const name=$("in-name").value.trim();
+  if(!name){ toast("名前を入力してください"); return; }
+  if(!pGender){ toast("性別を選択してください"); return; }
+  try{
+    await setDoc(doc(db,"users",me.uid),{
+      uid:me.uid, name, gender:pGender, absent:false, createdAt:serverTimestamp()
+    });
+    me={...me,name,gender:pGender,absent:false};
+    startListeners();
+  }catch(e){ toast("保存に失敗しました"); console.error(e); }
+};
+
+/* ============ リアルタイム購読 ============ */
+function teardown(){ unsub.forEach(u=>{try{u()}catch{}}); unsub=[]; }
+function startListeners(){
+  teardown();
+  // ユーザーチップ
+  $("userchip").classList.remove("hide");
+  $("userchip").innerHTML =
+    `<b>${escapeHtml(me.name)}</b>${isAdmin?'<span class="badge">管理者</span>':''}`;
+  if(isAdmin) $("admin-panel").classList.remove("hide");
+
+  unsub.push(onSnapshot(collection(db,"users"), s=>{
+    usersCache = s.docs.map(d=>d.data()); render();
+  }, errHandler));
+  unsub.push(onSnapshot(collection(db,"selections"), s=>{
+    selectionsCache = s.docs.map(d=>({uid:d.id,...d.data()})); render();
+  }, errHandler));
+  unsub.push(onSnapshot(doc(db,"game","current"), s=>{
+    gameCache = s.exists()? s.data() : {status:"waiting",started:false,finished:false};
+    render();
+  }, errHandler));
+  unsub.push(onSnapshot(collection(db,"results"), s=>{
+    resultsCache = s.docs.map(d=>({uid:d.id,...d.data()})); render();
+  }, errHandler));
+}
+function errHandler(e){ console.error(e); toast("通信エラー：再接続を試みています"); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============ 画面ルーティング & 描画 ============ */
+function render(){
+  // 参加対象＝登録済みユーザー全員（管理者・欠席含む）
+  const participants = usersCache;
+  const total = participants.length || TOTAL_SEATS;
+  const done = selectionsCache.length;
+
+  // 管理パネル統計
+  if(isAdmin){
+    $("st-login").textContent = usersCache.filter(u=>!u.absent).length;
+    $("st-total").textContent = participants.length;
+    $("st-done").textContent = done;
+    const maleN = participants.filter(u=>u.gender==="male").length;
+    const femaleN = participants.filter(u=>u.gender==="female").length;
+    const canStart = done>0 && done === (maleN+femaleN) && !gameCache.started;
+    $("btn-start").disabled = !canStart;
+    $("admin-status").textContent = "状態：" +
+      (gameCache.finished?"完了":gameCache.started?"実行中":"待機中");
+    $("admin-results").classList.toggle("hide", !gameCache.finished);
+    if(gameCache.finished) renderResultList();
+  }
+
+  // ゲーム進行による画面遷移
+  const myResult = resultsCache.find(r=>r.uid===me.uid);
+  if(gameCache.started && gameCache.amida){
+    if(gameCache.finished && myResult){ show("view-result"); paintResult(myResult); return; }
+    show("view-run"); runAmidaOnce(); return;
+  }
+
+  const mySel = selectionsCache.find(s=>s.uid===me.uid);
+  if(mySel){
+    show("view-wait");
+    $("wait-done").textContent = done;
+    $("wait-total").textContent = participants.filter(u=>u.gender==='male'||u.gender==='female').length||total;
+    $("wait-bar").style.width = Math.min(100, done/Math.max(1,total)*100)+"%";
+    $("wait-mine").textContent = `あなたの開始位置：${circled(mySel.position)}（${me.gender==='male'?'男子':'女子'}）`;
+  }else{
+    show("view-select");
+    renderGrids();
+  }
+}
+
+/* ----- 選択グリッド ----- */
+function takenPositions(gender){
+  // 同性の取得済み位置
+  const map = {};
+  selectionsCache.forEach(s=>{
+    const u = usersCache.find(u=>u.uid===s.uid);
+    if(u && u.gender===gender) map[s.position]=s.uid;
+  });
+  return map;
+}
+function renderGrids(){
+  $("my-gender-note").textContent =
+    me.gender==='male' ? "あなたは男子枠から選べます。" : "あなたは女子枠から選べます。";
+  buildGrid("grid-male","male",MALE_SEATS);
+  buildGrid("grid-female","female",FEMALE_SEATS);
+}
+function buildGrid(elId,gender,count){
+  const taken = takenPositions(gender);
+  const el=$(elId); el.innerHTML="";
+  const mineSel = selectionsCache.find(s=>s.uid===me.uid);
+  for(let i=1;i<=count;i++){
+    const b=document.createElement("button");
+    b.className="cell"; b.textContent=circled(i);
+    const owner=taken[i];
+    if(owner){ b.classList.add("taken");
+      if(owner===me.uid){ b.classList.add("mine"); b.innerHTML=circled(i)+'<span class="dot"></span>'; }
+    }
+    const selectable = (gender===me.gender) && !owner && !mineSel;
+    if(selectable) b.onclick=()=>choose(gender,i);
+    else if(!owner) b.style.opacity = (gender===me.gender)?1:.4;
+    el.appendChild(b);
+  }
+  const tk=Object.keys(taken).length;
+  $(elId==="grid-male"?"meta-male":"meta-female").textContent=`${tk} / ${count}`;
+}
+async function choose(gender,position){
+  if(gender!==me.gender){ toast("自分の性別の枠から選んでください"); return; }
+  if(selectionsCache.find(s=>s.uid===me.uid)){ toast("すでに選択済みです"); return; }
+  if(takenPositions(gender)[position]){ toast("その位置は選択済みです"); render(); return; }
+  try{
+    await setDoc(doc(db,"selections",me.uid),{
+      uid:me.uid, position, gender, timestamp:serverTimestamp()
+    });
+  }catch(e){ toast("選択の保存に失敗しました"); console.error(e); }
+}
+
+/* ===================================================================
+   ③ あみだ生成アルゴリズム（公平・ランダム・重複なし）
+   =================================================================== */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// 各性別ごとに：開始レーン数=席数。最終席を完全シャッフルで割当 → 横線でその並べ替えを実現
+function buildAmida(count){
+  // 目標：lane i (1..count) が finalSeat[i] に着く
+  const finalSeat = shuffle([...Array(count)].map((_,i)=>i+1)); // 1..count の置換
+  // 横線を生成：隣接交換のみで任意の置換を作る（バブルソート的に分解）
+  // perm[lane-1] = 着地席。これを恒等に戻す交換列の逆＝描画する横線
+  const perm = finalSeat.slice(); // 0-indexed value
+  const swaps=[]; // {row, col} col は左レーン(0-index)
+  let row=0;
+  const arr = perm.map((v,i)=>({v,from:i}));
+  // 安定なバブルソートで隣接交換を記録
+  let working = perm.slice();
+  let changed=true; let pass=0;
+  const lines=[]; // {level, col}
+  let level=0;
+  while(true){
+    let swapped=false;
+    const used=new Array(count).fill(false); // 同レベルで隣接横線が連続しないよう管理
+    let placedThisLevel=false;
+    for(let c=0;c<count-1;c++){
+      if(working[c]>working[c+1] && !used[c] && !used[c+1]){
+        [working[c],working[c+1]]=[working[c+1],working[c]];
+        lines.push({level, col:c});
+        used[c]=true; used[c+1]=true;
+        swapped=true; placedThisLevel=true;
+      }
+    }
+    if(placedThisLevel) level++;
+    if(!swapped) break;
+    if(level>count*count){ break; } // 安全弁
+  }
+  return { count, finalSeat, lines, levels:Math.max(level,1) };
+}
+
+/* ============ 管理者：ゲーム開始 ============ */
+$("btn-start").onclick = async ()=>{
+  if(!isAdmin) return;
+  const males = usersCache.filter(u=>u.gender==='male');
+  const females = usersCache.filter(u=>u.gender==='female');
+  // 全員選択済みか
+  for(const u of [...males,...females]){
+    if(!selectionsCache.find(s=>s.uid===u.uid)){ toast("まだ全員が選択していません"); return; }
+  }
+  try{
+    const amidaMale = buildAmida(MALE_SEATS);
+    const amidaFemale = buildAmida(FEMALE_SEATS);
+
+    // 結果を計算して results に保存
+    const batch = writeBatch(db);
+    const writeResult = (u, amida)=>{
+      const sel = selectionsCache.find(s=>s.uid===u.uid);
+      const start = sel.position;          // 1..count
+      const final = amida.finalSeat[start-1]; // 着地席
+      batch.set(doc(db,"results",u.uid),{
+        uid:u.uid, name:u.name, gender:u.gender, start, final
+      });
+    };
+    males.forEach(u=>writeResult(u,amidaMale));
+    females.forEach(u=>writeResult(u,amidaFemale));
+
+    batch.set(doc(db,"game","current"),{
+      status:"running", started:true, finished:true,
+      amida:{ male:amidaMale, female:amidaFemale },
+      createdAt:serverTimestamp()
+    });
+    await batch.commit();
+    toast("あみだくじを開始します！");
+  }catch(e){ toast("開始に失敗しました"); console.error(e); }
+};
+
+/* ===================================================================
+   ④ Canvas アニメーション（自分のレーンを赤線で追跡）
+   =================================================================== */
+let ranOnce=false;
+function runAmidaOnce(){
+  if(ranOnce) return; ranOnce=true;
+  const amida = (me.gender==='male') ? gameCache.amida.male : gameCache.amida.female;
+  const mySel = selectionsCache.find(s=>s.uid===me.uid);
+  const startLane = mySel ? mySel.position : 1;
+  drawAmida(amida, startLane);
+}
+function drawAmida(amida, startLane){
+  const cv=$("stage"), ctx=cv.getContext("2d");
+  const W=cv.width, H=cv.height;
+  const n=amida.count;
+  const padX=46, padTop=70, padBottom=70;
+  const usableW=W-padX*2, usableH=H-padTop-padBottom;
+  const laneX = i => padX + (usableW*(i)/(n-1||1));        // 0-index lane → x
+  const levels = amida.levels;
+  const rowY = lv => padTop + (usableH*( (lv+1)/(levels+1) )); // level → y
+
+  function base(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle="#0b1f3a"; ctx.fillRect(0,0,W,H);
+    // 縦線
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(120,180,255,.55)";
+    for(let i=0;i<n;i++){ ctx.beginPath(); ctx.moveTo(laneX(i),padTop); ctx.lineTo(laneX(i),H-padBottom); ctx.stroke(); }
+    // 番号（上＝開始 / 下＝席番号）
+    ctx.fillStyle="#bfe0ff"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+    for(let i=0;i<n;i++){ ctx.fillText(String(i+1), laneX(i), padTop-16); }
+    // 横線
+    ctx.strokeStyle="rgba(180,220,255,.9)"; ctx.lineWidth=3;
+    amida.lines.forEach(l=>{
+      const y=rowY(l.level); ctx.beginPath();
+      ctx.moveTo(laneX(l.col),y); ctx.lineTo(laneX(l.col+1),y); ctx.stroke();
+    });
+  }
+
+  // 経路を計算（横線をたどる）：上から下へ、各levelでcurrent laneに接する横線があれば移動
+  function tracePath(start0){
+    const pts=[]; let lane=start0;
+    pts.push({x:laneX(lane),y:padTop});
+    for(let lv=0; lv<levels; lv++){
+      const y=rowY(lv);
+      const right=amida.lines.find(l=>l.level===lv && l.col===lane);
+      const left =amida.lines.find(l=>l.level===lv && l.col===lane-1);
+      if(right){ pts.push({x:laneX(lane),y}); lane=lane+1; pts.push({x:laneX(lane),y}); }
+      else if(left){ pts.push({x:laneX(lane),y}); lane=lane-1; pts.push({x:laneX(lane),y}); }
+    }
+    pts.push({x:laneX(lane),y:H-padBottom});
+    return {pts, endLane:lane};
+  }
+
+  const {pts,endLane} = tracePath(startLane-1);
+  // 総距離
+  let segLen=[],total=0;
+  for(let i=1;i<pts.length;i++){ const d=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y); segLen.push(d); total+=d; }
+  const DURATION=4800;
+  let t0=null;
+
+  function frame(ts){
+    if(!t0)t0=ts;
+    const p=Math.min(1,(ts-t0)/DURATION);
+    base();
+    // 着地席ハイライト
+    const finalSeat=amida.finalSeat[startLane-1];
+    ctx.fillStyle="rgba(255,206,58,.9)"; ctx.font="bold 16px sans-serif";
+    ctx.fillText("★"+finalSeat, laneX(endLane), H-padBottom+26);
+    // 赤線（進捗ぶんだけ描く）
+    let want=total*easeInOut(p), acc=0;
+    ctx.strokeStyle="#ff4d6d"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.shadowColor="rgba(255,77,109,.7)"; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+    let headX=pts[0].x, headY=pts[0].y;
+    for(let i=1;i<pts.length;i++){
+      const L=segLen[i-1];
+      if(acc+L<=want){ ctx.lineTo(pts[i].x,pts[i].y); headX=pts[i].x; headY=pts[i].y; acc+=L; }
+      else{ const r=(want-acc)/L; headX=pts[i-1].x+(pts[i].x-pts[i-1].x)*r;
+        headY=pts[i-1].y+(pts[i].y-pts[i-1].y)*r; ctx.lineTo(headX,headY); break; }
+    }
+    ctx.stroke(); ctx.shadowBlur=0;
+    // 先頭の光点
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(headX,headY,6,0,7); ctx.fill();
+    ctx.fillStyle="#ff4d6d"; ctx.beginPath(); ctx.arc(headX,headY,3.2,0,7); ctx.fill();
+
+    if(p<1) requestAnimationFrame(frame);
+    else setTimeout(()=>{ render(); }, 700); // 結果画面へ
+  }
+  requestAnimationFrame(frame);
+}
+function easeInOut(t){ return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+
+/* ============ 結果表示 ============ */
+function paintResult(r){
+  $("res-name").textContent = r.name;
+  $("res-start").textContent = circled(r.start);
+  $("res-final").textContent = r.final;
+}
+function renderResultList(){
+  const el=$("result-list"); el.innerHTML="";
+  const sorted=[...resultsCache].sort((a,b)=> (a.gender===b.gender? a.final-b.final : a.gender==='male'?-1:1));
+  sorted.forEach(r=>{
+    const u=usersCache.find(u=>u.uid===r.uid)||{};
+    const d=document.createElement("div"); d.className="li"+(u.absent?" absent":"");
+    d.innerHTML=`<span class="g ${r.gender}"></span>
+      <span class="nm">${escapeHtml(r.name)}</span>
+      ${u.absent?'<span class="ab">欠席</span>':''}
+      <span class="pos">${circled(r.start)} →</span>
+      <span class="res">${r.final}</span>`;
+    el.appendChild(d);
+  });
+}
+
+/* ============ 欠席者追加 ============ */
+let abG=null;
+$("btn-absent").onclick=()=>$("modal-absent").classList.add("show");
+$("ab-cancel").onclick=()=>$("modal-absent").classList.remove("show");
+$("ab-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  abG=b.dataset.g;[...$("ab-seg").children].forEach(x=>x.classList.toggle("on",x===b));});
+$("ab-add").onclick=async ()=>{
+  const name=$("ab-name").value.trim();
+  if(!name){toast("名前を入力してください");return;}
+  if(!abG){toast("性別を選択してください");return;}
+  try{
+    const ref=await addDoc(collection(db,"users"),{}); // 自動ID
+    await setDoc(ref,{ uid:ref.id, name, gender:abG, absent:true, createdAt:serverTimestamp() });
+    // 欠席者は選択をランダムに自動割当（空き位置）
+    const count = abG==='male'?MALE_SEATS:FEMALE_SEATS;
+    const taken = Object.keys(takenPositions(abG)).map(Number);
+    const free=[]; for(let i=1;i<=count;i++) if(!taken.includes(i)) free.push(i);
+    if(free.length){ const pos=free[Math.floor(Math.random()*free.length)];
+      await setDoc(doc(db,"selections",ref.id),{uid:ref.id,position:pos,gender:abG,timestamp:serverTimestamp()}); }
+    $("ab-name").value=""; abG=null;
+    [...$("ab-seg").children].forEach(x=>x.classList.remove("on"));
+    $("modal-absent").classList.remove("show");
+    toast("欠席者を追加しました");
+  }catch(e){toast("追加に失敗しました");console.error(e);}
+};
+
+/* ============ 状況更新 / リセット ============ */
+$("btn-status").onclick=()=>{ render(); toast("最新の状況に更新しました"); };
+$("btn-reset").onclick=()=>$("modal-reset").classList.add("show");
+$("rs-cancel").onclick=()=>$("modal-reset").classList.remove("show");
+$("rs-ok").onclick=async ()=>{
+  if(!isAdmin)return;
+  try{
+    const batch=writeBatch(db);
+    (await getDocs(collection(db,"selections"))).forEach(d=>batch.delete(d.ref));
+    (await getDocs(collection(db,"results"))).forEach(d=>batch.delete(d.ref));
+    // 欠席者ユーザーも削除（absent:true のみ）
+    (await getDocs(collection(db,"users"))).forEach(d=>{ if(d.data().absent) batch.delete(d.ref); });
+    batch.set(doc(db,"game","current"),{status:"waiting",started:false,finished:false,createdAt:serverTimestamp()});
+    await batch.commit();
+    ranOnce=false;
+    $("modal-reset").classList.remove("show");
+    toast("リセットしました");
+  }catch(e){toast("リセットに失敗しました");console.error(e);}
+};
+
+/* ゲーム状態が waiting に戻ったらアニメフラグ解除 */
+setInterval(()=>{ if(!gameCache.started) ranOnce=false; }, 1500);
+</script>
+</body>
+</html>
